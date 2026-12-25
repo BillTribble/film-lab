@@ -2,7 +2,9 @@
 // mask, film-stock cubes and the grain tile. No server needed.
 
 // Film stocks set the colour (3D LUT in assets/luts/<key>.png).
+// "none" has no cube: the photo keeps its own colour.
 export const STOCKS = {
+  none: { label: "None", full: "None (original colour)" },
   kodachrome64: { label: "Kodachrome", full: "Kodachrome 64" },
   velvia50: { label: "Velvia 50", full: "Fujichrome Velvia 50" },
   ektachrome100vs: { label: "Ektachrome", full: "Ektachrome 100VS" },
@@ -15,6 +17,7 @@ export const STOCKS = {
 // The film grains share keys with STOCKS, so "match grain to film" is a lookup.
 // Their values follow published RMS granularity: Provia finest, Kodachrome crispest.
 export const GRAINS = {
+  none: { label: "None", full: "None (no grain)", tile: null, size: 1, amount: 0, chroma: 0 },
   kodachrome64: { label: "Kodachrome", full: "Kodachrome 64 grain", tile: "tmax400", size: 1.0, amount: 1.0, chroma: 0.18 },
   velvia50: { label: "Velvia 50", full: "Velvia 50 grain", tile: "tmax400", size: 0.85, amount: 0.8, chroma: 0.22 },
   ektachrome100vs: { label: "Ektachrome", full: "Ektachrome 100VS grain", tile: "tmax400", size: 0.85, amount: 0.8, chroma: 0.28 },

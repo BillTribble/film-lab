@@ -10,11 +10,11 @@ photos. Everything runs in your browser, and photos never leave your device.
 ## Features
 
 - **Four slide stocks:** Kodachrome 64, Velvia 50, Ektachrome 100VS and Provia 100F,
-  with a strength slider.
+  with a strength slider, or **None** to keep the photo's own colour.
 - **Grain to match each film:** real scanned grain, sized and coloured for each stock.
   **Match grain to film** keeps them paired. Turn it off to mix and match, or turn on
   **More grain types** for black-and-white grain (T-Max 400, Orwo NP20, Tri-X 1600,
-  T-Max 3200). Step through films and grains with ‹ ›, or click a name for the full
+  T-Max 3200). Pick **None** for no grain. Step through films and grains with ‹ ›, or click a name for the full
   list.
 - **Light leaks:** real camera-gate and hinge edge-leak scans (**Scans**), procedural
   glows/streaks/washes (**Generated**), or **Mix**. **Follow the light** orients leaks from

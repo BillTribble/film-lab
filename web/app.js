@@ -108,15 +108,25 @@ function loadScans(sources, into, maxPx, label) {
   if (!todo.length) return Promise.resolve();
   const job = (async () => {
     setStatus(`Loading ${label}…`);
-    for (const s of todo) {
-      const full = await createImageBitmap(await s.getBlob());
-      const k = Math.min(1, maxPx / Math.max(full.width, full.height));
-      const img = await createImageBitmap(full, { resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: "high" });
-      full.close();
-      into.push({ name: s.name, label: s.label || s.name, img, width: img.width, height: img.height, light: analyseLight(img) });
-    }
+    const results = new Array(todo.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        const i = next++;
+        const s = todo[i];
+        const full = await createImageBitmap(await s.getBlob());
+        const k = Math.min(1, maxPx / Math.max(full.width, full.height));
+        const img = await createImageBitmap(full, { resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: "high" });
+        full.close();
+        results[i] = { name: s.name, label: s.label || s.name, img, width: img.width, height: img.height, light: analyseLight(img) };
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, todo.length) }, worker));
+    into.push(...results);
+  })().finally(() => {
     setStatus("");
-  })().finally(() => scanLoads.delete(into));
+    scanLoads.delete(into);
+  });
   scanLoads.set(into, job);
   return job;
 }
@@ -127,6 +137,7 @@ const ensureDustLibrary = () => loadScans(app.dustSources, app.dust, 4096, "dust
 
 // ---------- look ----------
 async function bindStock(r) {
+  if (app.settings.stock === "none") return; // no cube to load; params() turns the stock off
   if (r.lutKey !== app.settings.stock) r.setLut(app.settings.stock, await loadLut(app.settings.stock));
 }
 
@@ -138,7 +149,7 @@ const grainChoices = () => Object.keys(GRAINS).filter((k) => app.settings.extraG
 
 async function bindGrain(r) {
   const tile = GRAINS[currentGrain()].tile;
-  if (r.grainKey === tile) return;
+  if (!tile || r.grainKey === tile) return;
   const img = await loadGrain(tile);
   if (GRAINS[currentGrain()].tile !== tile) return; // changed again while loading
   r.setGrain(img);
@@ -220,7 +231,7 @@ function params(photo, leak, { grain = true, art = null } = {}) {
   return {
     aspect: photo.width / photo.height,
     imageWidth: photo.width, imageHeight: photo.height,
-    strength: s.strength, halation: s.halation, mist: s.mist, vignette: s.vignette,
+    strength: s.stock === "none" ? 0 : s.strength, halation: s.halation, mist: s.mist, vignette: s.vignette,
     grain: grain ? s.grain * g.amount : 0, grainSize: g.size, grainChroma: g.chroma,
     before: app.before, leak,
     artifacts: art,
@@ -646,6 +657,11 @@ function syncControls() {
     el.classList.toggle("locked", locked);
     el.querySelectorAll("button").forEach((b) => { b.disabled = locked; });
   });
+  // Strength and the Grain dial do nothing without a film or a grain, so dim them.
+  const strength = $('input[data-setting="strength"]');
+  strength.disabled = s.stock === "none";
+  strength.closest(".slider-row").classList.toggle("inactive", strength.disabled);
+  $('[data-dial-row="grain"]').classList.toggle("inactive", currentGrain() === "none");
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === s.leakMode)));
   document.querySelectorAll("input[data-setting]").forEach((inp) => {
     const v = s[inp.dataset.setting];
@@ -725,7 +741,7 @@ async function exportPhotos(list) {
       const jpeg = await off.exportJpeg(full.width, full.height, { ...params(photo, leak, { art }), before: false });
       full.close();
       const out = await withExif(jpeg, extractExif(await blob.arrayBuffer()));
-      last = await src.saveExport(photo.name, out, `${app.settings.stock}${leak ? "-leak" : ""}`);
+      last = await src.saveExport(photo.name, out, `${app.settings.stock === "none" ? "no-film" : app.settings.stock}${leak ? "-leak" : ""}`);
       if (!src.isLocal()) await new Promise((r) => setTimeout(r, 300)); // let each download start
     }
     toast(src.isLocal() ? `Saved ${list.length === 1 ? last : `${list.length} photos`} ` : `Downloaded ${list.length} photo${list.length > 1 ? "s" : ""}`);

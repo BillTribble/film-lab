@@ -408,6 +408,7 @@ body.online [data-art-mode="generated"]:not([aria-selected="true"]) { border-rad
 
 .stepper.locked .stepper-control { opacity: 0.5; }
 .stepper.locked button { cursor: default; }
+.slider-row.inactive, .rotary-dial-card.inactive { opacity: 0.5; }
 .stepper-control > button:disabled { opacity: 1; } /* dim the group once, not each button */
 
 /* ---- dropdown menu (z-index 1100: above content, below toast) ---- */
